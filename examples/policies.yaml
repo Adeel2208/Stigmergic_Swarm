@@ -1,0 +1,66 @@
+# Example guardrail policies for StigmergicSwarm
+#
+# This file demonstrates the policy DSL for inter-agent guardrails.
+# Load with: GuardrailEngine.from_yaml("policies.yaml")
+
+policies:
+  # PII Redaction
+  - name: redact_pii
+    applies_to: trace_write
+    action: REDACT
+    patterns:
+      - email
+      - ssn
+      - credit_card
+      - api_key
+      - phone
+    metadata:
+      description: "Redact personally identifiable information from all traces"
+      severity: high
+
+  # Prompt Injection Detection
+  - name: detect_injection
+    applies_to: trace_write
+    action: DENY
+    detector: injection_classifier
+    threshold: 0.7
+    metadata:
+      description: "Block traces containing prompt injection attempts"
+      severity: critical
+
+  # Tool Call Authorization
+  - name: capability_authorization
+    applies_to: tool_call
+    action: DENY_IF_UNAUTHORIZED
+    metadata:
+      description: "Ensure agents only call tools they're authorized for"
+      severity: high
+
+  # Audit All Activity
+  - name: audit_all
+    applies_to: "*"
+    action: LOG
+    metadata:
+      description: "Log all guardrail events for compliance"
+      severity: low
+
+  # Rate Limiting (conceptual - requires custom detector)
+  - name: rate_limit_expensive_calls
+    applies_to: tool_call
+    action: DENY
+    detector: rate_limiter
+    threshold: 0.9
+    metadata:
+      description: "Prevent excessive API calls to expensive services"
+      severity: medium
+      max_calls_per_minute: 10
+
+  # Content Safety
+  - name: block_unsafe_content
+    applies_to: trace_write
+    action: DENY
+    detector: content_safety_classifier
+    threshold: 0.8
+    metadata:
+      description: "Block traces containing unsafe or harmful content"
+      severity: critical
